@@ -1,7 +1,7 @@
 import tkinter as tk
 from tkinter import ttk
 from tkinter import filedialog
-import datetime
+from datetime import date
 import os 
 
 
@@ -20,31 +20,30 @@ class SaveNote:
         self.path = path
         self.type = data_type
         self.content = content
-        self.cwd = os.getcwd()  
-        template = f"#{self.project_name}\n##Notiz\n##Ziel\n##Quelle\n##Datum"
+        template = f"# {self.project_name}\n## Notiz\n## Ziel\n## Quelle\n## Datum"
 
-        if f"{self.project_name}.txt" not in os.listdir(self.path):
-            with open(f"{self.project_name}.md", "w") as file:
+        if f"{self.project_name}.md" not in os.listdir(self.path):
+            with open(f"{self.path}/{self.project_name}.md", "w") as file:
                 file.write(template)
 
-    def save_paths(self):
+        self.save_info()
+
+    @staticmethod
+    def save_paths(name, path):
         """Speichert Pfade von Projekten in Datei"""
 
-        dir_list = os.listdir(self.cwd)
+        cwd = os.getcwd()  
+        dir_list = os.listdir(cwd)
 
 
-        if "paths.txt" in dir_list:
-            with open("paths.txt", "r") as file:
-                inhalt = file.read()
+        if "paths.csv" in dir_list:
             
-            inhalt += f"'{self.name}';'{self.path}' \n"
-            
-            with open("paths.txt", "w") as file:
-                file.write(inhalt)
+            with open("paths.csv", "a") as file:
+                file.write(f"\n{name};{path}")
 
         else:
-            with open("paths.txt", "w") as file:
-                file.write(f"{self.name}: {self.path} \n")
+            with open("paths.csv", "w") as file:
+                file.write(f"{name};{path}")
 
     @staticmethod
     def get_paths():
@@ -54,14 +53,14 @@ class SaveNote:
         cwd = os.getcwd()  
         dir_list = os.listdir(cwd)
 
-        if "paths.txt" in dir_list:
-            with open("paths.txt", "r") as file:
+        if "paths.csv" in dir_list:
+            with open("paths.csv", "r") as file:
                 inhalt = file.read()
             
             inhalt = inhalt.split("\n")
             
             for line in inhalt:
-                name, path = line.split()
+                name, path = line.split(";")
                 paths_dict[f"{name}"] = path
         return paths_dict
 
@@ -69,7 +68,7 @@ class SaveNote:
         with open(f"{self.path}/{self.project_name}.md", "r") as file:
             old_content = file.read()
 
-        content = self.insert_content(f"##{self.type}", old_content, self.content)
+        content = self.insert_content(f"## {self.type}", old_content, self.content)
         with open(f"{self.path}/{self.project_name}.md", "w") as file:
             file.write(content)
 
@@ -80,13 +79,13 @@ class SaveNote:
 
         old_content = old_content.split("\n")
         insert_pos = old_content.index(keyword)
-        content_top = old_content[:insert_pos]
+        content_top = old_content[:insert_pos + 1]
         content_bottom = old_content[insert_pos:]
 
         content_string = ""
         for line in content_top:
             content_string += line + "\n"
-        content_string += new_content
+        content_string = content_string + new_content + "\n" + str(date.today()) +"\n"
         for line in content_bottom:
             content_string += line + "\n"
 
@@ -119,7 +118,7 @@ class PresentationProgram:
         self.info_dropdown = ttk.Combobox(info_frame, values=self.note_types)
         self.info_dropdown.grid(column=0, row=1, padx=10, pady=10)
 
-        self.content = tk.Text(info_frame, height=4, width=15)
+        self.content = tk.Text(info_frame, height=4, width=20)
         self.content.grid(column=0, row=2, padx=10, pady=10)
 
         button = ttk.Button(info_frame, text="Speichern", command=self.save_presentation)
@@ -141,8 +140,9 @@ class PresentationProgram:
             pres_path = path_dict[name]
         else:
             pres_path = filedialog.askdirectory()
+            SaveNote.save_paths(name, pres_path)
         data_type = self.info_dropdown.get()
-        text = self.content.get()
+        text = self.content.get("1.0", "end")
         SaveNote(name, pres_path, data_type, text)
 
 if __name__=="__main__":
